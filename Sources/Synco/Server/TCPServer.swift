@@ -68,6 +68,19 @@ final class TCPServer {
     }
 }
 
+extension NWEndpoint {
+    /// "192.168.1.20" for a host:port endpoint (interface scope and IPv4-mapped prefix removed).
+    var displayHost: String {
+        if case let .hostPort(host, _) = self {
+            var s = "\(host)"
+            if let pct = s.firstIndex(of: "%") { s = String(s[..<pct]) } // strip interface scope
+            if s.hasPrefix("::ffff:") { s = String(s.dropFirst(7)) }
+            return s
+        }
+        return "\(self)"
+    }
+}
+
 final class TCPClient: ClientConnection {
     private let connection: NWConnection
     private var buffer = LineBuffer()
@@ -75,15 +88,7 @@ final class TCPClient: ClientConnection {
     private var closed = false
 
     let transportName = "Wi-Fi"
-    var remoteAddress: String {
-        if case let .hostPort(host, _) = connection.endpoint {
-            var s = "\(host)"
-            if let pct = s.firstIndex(of: "%") { s = String(s[..<pct]) } // strip interface scope
-            if s.hasPrefix("::ffff:") { s = String(s.dropFirst(7)) }
-            return s
-        }
-        return "\(connection.endpoint)"
-    }
+    var remoteAddress: String { connection.endpoint.displayHost }
 
     init(connection: NWConnection) {
         self.connection = connection

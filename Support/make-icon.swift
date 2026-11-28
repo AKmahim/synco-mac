@@ -1,10 +1,15 @@
-// Renders the app icon into an .iconset folder. Usage: swift make-icon.swift <out.iconset>
+// Renders the app icon.
+//   swift make-icon.swift <out.iconset>      macOS iconset (rounded tile with transparent margin)
+//   swift make-icon.swift --web <out-dir>    full-bleed PNGs for the iPhone web app
+//                                            (iOS / browsers apply their own rounded mask)
 import AppKit
 
-let out = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "AppIcon.iconset"
+let args = Array(CommandLine.arguments.dropFirst())
+let webMode = args.first == "--web"
+let out = (webMode ? args.dropFirst().first : args.first) ?? "AppIcon.iconset"
 try? FileManager.default.createDirectory(atPath: out, withIntermediateDirectories: true)
 
-func render(_ px: Int) -> Data {
+func render(_ px: Int, fullBleed: Bool = false) -> Data {
     let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: px, pixelsHigh: px, bitsPerSample: 8,
                                samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
                                colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
@@ -13,9 +18,10 @@ func render(_ px: Int) -> Data {
     let s = CGFloat(px)
 
     // Rounded square with a green gradient (macOS icon grid: ~10% inset).
-    let inset = s * 0.1
+    let inset = fullBleed ? 0 : s * 0.1
     let rect = NSRect(x: inset, y: inset, width: s - 2 * inset, height: s - 2 * inset)
-    let bg = NSBezierPath(roundedRect: rect, xRadius: rect.width * 0.225, yRadius: rect.width * 0.225)
+    let radius = fullBleed ? 0 : rect.width * 0.225
+    let bg = NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius)
     // Synco accent green #54C88A, with a very slight top-to-bottom shade
     NSGradient(starting: NSColor(red: 0x5C/255, green: 0xD0/255, blue: 0x92/255, alpha: 1),
                ending: NSColor(red: 0x4A/255, green: 0xB9/255, blue: 0x7E/255, alpha: 1))!.draw(in: bg, angle: -90)
@@ -53,9 +59,15 @@ func render(_ px: Int) -> Data {
     return rep.representation(using: .png, properties: [:])!
 }
 
-for (size, scales) in [(16, [1, 2]), (32, [1, 2]), (128, [1, 2]), (256, [1, 2]), (512, [1, 2])] {
-    for scale in scales {
-        let name = scale == 1 ? "icon_\(size)x\(size).png" : "icon_\(size)x\(size)@2x.png"
-        try! render(size * scale).write(to: URL(fileURLWithPath: "\(out)/\(name)"))
+if webMode {
+    for (name, size) in [("apple-touch-icon.png", 180), ("icon-192.png", 192), ("icon-512.png", 512)] {
+        try! render(size, fullBleed: true).write(to: URL(fileURLWithPath: "\(out)/\(name)"))
+    }
+} else {
+    for (size, scales) in [(16, [1, 2]), (32, [1, 2]), (128, [1, 2]), (256, [1, 2]), (512, [1, 2])] {
+        for scale in scales {
+            let name = scale == 1 ? "icon_\(size)x\(size).png" : "icon_\(size)x\(size)@2x.png"
+            try! render(size * scale).write(to: URL(fileURLWithPath: "\(out)/\(name)"))
+        }
     }
 }

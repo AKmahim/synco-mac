@@ -16,6 +16,8 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/Synco"
 cp Support/Info.plist "$APP/Contents/Info.plist"
+# iPhone / iPad web app, served by the Mac app on port 47391
+cp -R Web "$APP/Contents/Resources/web"
 
 if [ ! -f build/AppIcon.icns ]; then
   echo "▸ Rendering icon"

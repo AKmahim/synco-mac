@@ -3,6 +3,11 @@ import AppKit
 import ServiceManagement
 import ApplicationServices
 
+enum QRKind: String, Identifiable {
+    case android, web
+    var id: String { rawValue }
+}
+
 struct ClientInfo: Identifiable, Equatable {
     let id: UUID
     let name: String
@@ -34,12 +39,14 @@ final class AppModel: ObservableObject {
         didSet { defaults.set(recentDevice, forKey: "recentDevice") }
     }
     @Published var launchAtLogin: Bool = false
-    @Published var showQR = false
+    /// Which pairing QR code the Preferences window is showing, if any.
+    @Published var qrSheet: QRKind?
 
     @Published var clients: [ClientInfo] = []
     @Published var ipAddress: String = NetworkInfo.primaryIPv4() ?? "No network"
     @Published var wifiStatus: String = "Starting…"
     @Published var bluetoothStatus: String = "Starting…"
+    @Published var webStatus: String = "Starting…"
     @Published var accessibilityGranted: Bool = AXIsProcessTrusted()
 
     private var pollTimer: Timer?
@@ -88,6 +95,18 @@ final class AppModel: ObservableObject {
            let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
             NSWorkspace.shared.open(url)
         }
+    }
+
+    /// Address of the web app for iPhone / iPad. The code is included so the
+    /// home-screen app can connect without typing it.
+    var webAppURL: String {
+        var c = URLComponents()
+        c.scheme = "http"
+        c.host = ipAddress
+        c.port = Int(WebServer.httpPort)
+        c.path = "/"
+        if requireAuth { c.queryItems = [URLQueryItem(name: "code", value: connectionCode)] }
+        return c.string ?? ""
     }
 
     /// Payload encoded in the pairing QR code; the Android app parses this.

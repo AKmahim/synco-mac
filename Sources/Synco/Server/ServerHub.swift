@@ -6,11 +6,13 @@ final class ServerHub {
 
     let tcp = TCPServer()
     let ble = BLEServer()
+    let web = WebServer()
     private(set) var sessions: [UUID: Session] = [:]
 
     func start() {
         tcp.start()
         ble.start()
+        web.start()
         FocusWatcher.shared.start()
     }
 

@@ -49,11 +49,20 @@ struct PreferencesView: View {
                 Card(title: "General") {
                     Row(title: model.computerName, subtitle: "IP address \(model.ipAddress)") {
                         Button {
-                            model.showQR = true
+                            model.qrSheet = .android
                         } label: {
                             Label("Show QR Code", systemImage: "qrcode")
                         }
                         .buttonStyle(PillButtonStyle(kind: .primary))
+                    }
+                    CardDivider()
+                    Row(title: "iPhone & iPad", subtitle: "No App Store app needed: scan with the Camera, then Add to Home Screen") {
+                        Button {
+                            model.qrSheet = .web
+                        } label: {
+                            Label("iPhone QR", systemImage: "iphone")
+                        }
+                        .buttonStyle(PillButtonStyle(kind: .secondary))
                     }
                     CardDivider()
                     Row(title: "Recent Device", subtitle: "Most recently connected device") {
@@ -107,6 +116,8 @@ struct PreferencesView: View {
                     CardDivider()
                     StatusRow(icon: "dot.radiowaves.left.and.right", title: "Bluetooth", value: model.bluetoothStatus, tint: Palette.textMuted)
                     CardDivider()
+                    StatusRow(icon: "globe", title: "Web app", value: model.webStatus, tint: Palette.textMuted)
+                    CardDivider()
                     StatusRow(
                         icon: "iphone.gen3",
                         title: "Devices",
@@ -129,8 +140,8 @@ struct PreferencesView: View {
         .fixedSize(horizontal: false, vertical: true)
         .preferredColorScheme(.dark)
         .tint(Palette.accent)
-        .sheet(isPresented: $model.showQR) {
-            QRSheet().environmentObject(model)
+        .sheet(item: $model.qrSheet) { kind in
+            QRSheet(kind: kind).environmentObject(model)
         }
         .onAppear { NSApp.activate(ignoringOtherApps: true) }
     }
@@ -385,6 +396,7 @@ extension View {
 // MARK: - QR sheet
 
 struct QRSheet: View {
+    let kind: QRKind
     @EnvironmentObject var model: AppModel
     @Environment(\.dismiss) private var dismiss
 
@@ -393,10 +405,10 @@ struct QRSheet: View {
             SyncoBackground()
             VStack(spacing: 16) {
                 SyncoLogo(size: 40)
-                Text("Scan with Synco on your phone")
+                Text(kind == .web ? "Open Synco on your iPhone" : "Scan with Synco on your phone")
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(Palette.text)
-                if let image = QRCode.image(for: model.pairingURL) {
+                if let image = QRCode.image(for: kind == .web ? model.webAppURL : model.pairingURL) {
                     Image(nsImage: image)
                         .interpolation(.none)
                         .resizable()
@@ -406,7 +418,15 @@ struct QRSheet: View {
                         .clipShape(RoundedRectangle(cornerRadius: 10))
                         .overlay(RoundedRectangle(cornerRadius: 10).stroke(Palette.border, lineWidth: 1))
                 }
-                Text("Tap + on the phone's connect screen, then choose Scan QR Code.\nBoth devices must be on the same Wi-Fi network.")
+                if kind == .web {
+                    Text("http://\(model.ipAddress):\(String(WebServer.httpPort))")
+                        .font(.system(size: 13, weight: .medium, design: .monospaced))
+                        .foregroundStyle(Palette.text)
+                        .textSelection(.enabled)
+                }
+                Text(kind == .web
+                     ? "Point the iPhone Camera at this code and open the link in Safari.\nThen tap Share → Add to Home Screen to install Synco.\nBoth devices must be on the same Wi-Fi network."
+                     : "Tap + on the phone's connect screen, then choose Scan QR Code.\nBoth devices must be on the same Wi-Fi network.")
                     .font(.caption)
                     .foregroundStyle(Palette.textMuted)
                     .multilineTextAlignment(.center)
