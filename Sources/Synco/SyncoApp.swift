@@ -11,9 +11,22 @@ struct SyncoApp: App {
             MenuBarContent()
                 .environmentObject(model)
         } label: {
-            Image(systemName: model.clients.isEmpty ? "cursorarrow.rays" : "cursorarrow.click.2")
+            if let tray = Self.trayImage {
+                Image(nsImage: tray)
+            } else {
+                Image(systemName: model.clients.isEmpty ? "cursorarrow.rays" : "cursorarrow.click.2")
+            }
         }
     }
+
+    /// Menu-bar template image (black mark; macOS tints it for light / dark menu bars).
+    private static let trayImage: NSImage? = {
+        guard let url = Bundle.main.url(forResource: "Tray", withExtension: "png"),
+              let image = NSImage(contentsOf: url) else { return nil }
+        image.size = NSSize(width: 22, height: 22)
+        image.isTemplate = true
+        return image
+    }()
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {

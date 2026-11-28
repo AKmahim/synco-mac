@@ -197,13 +197,21 @@ struct SyncoBackground: View {
 struct SyncoLogo: View {
     let size: CGFloat
 
+    private static let image: NSImage? = Bundle.main.url(forResource: "Logo", withExtension: "png").flatMap(NSImage.init(contentsOf:))
+
     var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: min(10, size * 0.22))
-                .fill(Palette.accent)
-            Image(systemName: "cursorarrow.rays")
-                .font(.system(size: size * 0.5, weight: .semibold))
-                .foregroundStyle(Palette.onAccent)
+        Group {
+            if let image = Self.image {
+                Image(nsImage: image).resizable().interpolation(.high)
+            } else {
+                ZStack {
+                    RoundedRectangle(cornerRadius: min(10, size * 0.22))
+                        .fill(Palette.accent)
+                    Image(systemName: "cursorarrow.rays")
+                        .font(.system(size: size * 0.5, weight: .semibold))
+                        .foregroundStyle(Palette.onAccent)
+                }
+            }
         }
         .frame(width: size, height: size)
     }

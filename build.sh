@@ -19,13 +19,9 @@ cp Support/Info.plist "$APP/Contents/Info.plist"
 # iPhone / iPad web app, served by the Mac app on port 47391
 cp -R Web "$APP/Contents/Resources/web"
 
-if [ ! -f build/AppIcon.icns ]; then
-  echo "▸ Rendering icon"
-  rm -rf build/AppIcon.iconset
-  swift Support/make-icon.swift build/AppIcon.iconset >/dev/null 2>&1
-  iconutil -c icns build/AppIcon.iconset -o build/AppIcon.icns
-fi
-cp build/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+# App icon, in-app logo and menu-bar icon (made from ../assets/icon.png)
+cp Support/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+cp Support/Logo.png Support/Tray.png "$APP/Contents/Resources/"
 
 echo "▸ Signing (ad-hoc)"
 codesign --force --deep --sign - --identifier com.synco.mac "$APP"
