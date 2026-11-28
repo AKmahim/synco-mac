@@ -2,6 +2,7 @@ import Foundation
 import AppKit
 import ServiceManagement
 import ApplicationServices
+import SystemConfiguration
 
 enum QRKind: String, Identifiable {
     case android, web
@@ -44,6 +45,9 @@ final class AppModel: ObservableObject {
 
     @Published var clients: [ClientInfo] = []
     @Published var ipAddress: String = NetworkInfo.primaryIPv4() ?? "No network"
+    /// Bonjour name, e.g. "Mahims-MacBook-Air.local". Unlike the IP it doesn't change when
+    /// the router hands out a new address, so it's what the iPhone home-screen app is bound to.
+    @Published var bonjourHost: String? = NetworkInfo.bonjourHostName()
     @Published var wifiStatus: String = "Starting…"
     @Published var bluetoothStatus: String = "Starting…"
     @Published var webStatus: String = "Starting…"
@@ -65,6 +69,8 @@ final class AppModel: ObservableObject {
             guard let self else { return }
             let ip = NetworkInfo.primaryIPv4() ?? "No network"
             if ip != self.ipAddress { self.ipAddress = ip }
+            let host = NetworkInfo.bonjourHostName()
+            if host != self.bonjourHost { self.bonjourHost = host }
             let ax = AXIsProcessTrusted()
             if ax != self.accessibilityGranted { self.accessibilityGranted = ax }
         }
@@ -97,16 +103,21 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// Address of the web app for iPhone / iPad. The code is included so the
-    /// home-screen app can connect without typing it.
-    var webAppURL: String {
+    /// Address of the web app for iPhone / iPad, using the Bonjour name so it keeps working
+    /// after the Mac's IP changes. The code is included so the home-screen app can connect
+    /// without typing it.
+    var webAppURL: String { webAppURL(host: bonjourHost ?? ipAddress, includeCode: true) }
+
+    func webAppURL(host: String, includeCode: Bool) -> String {
         var c = URLComponents()
         c.scheme = "http"
-        c.host = ipAddress
+        c.host = host
         c.port = Int(WebServer.httpPort)
         c.path = "/"
-        if requireAuth { c.queryItems = [URLQueryItem(name: "code", value: connectionCode)] }
-        return c.string ?? ""
+        if includeCode && requireAuth { c.queryItems = [URLQueryItem(name: "code", value: connectionCode)] }
+        var url = c.string ?? ""
+        if !includeCode, url.hasSuffix("/") { url.removeLast() }
+        return url
     }
 
     /// Payload encoded in the pairing QR code; the Android app parses this.
@@ -126,6 +137,13 @@ final class AppModel: ObservableObject {
 }
 
 enum NetworkInfo {
+    /// The Mac's Bonjour host name ("Mahims-MacBook-Air.local"), as set in
+    /// System Settings → General → Sharing → Local hostname.
+    static func bonjourHostName() -> String? {
+        guard let name = SCDynamicStoreCopyLocalHostName(nil) as String?, !name.isEmpty else { return nil }
+        return name + ".local"
+    }
+
     /// The IPv4 address of the first active Wi-Fi/Ethernet interface (en0, en1, …).
     static func primaryIPv4() -> String? {
         var ifaddr: UnsafeMutablePointer<ifaddrs>?

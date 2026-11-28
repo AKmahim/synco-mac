@@ -419,10 +419,18 @@ struct QRSheet: View {
                         .overlay(RoundedRectangle(cornerRadius: 10).stroke(Palette.border, lineWidth: 1))
                 }
                 if kind == .web {
-                    Text("http://\(model.ipAddress):\(String(WebServer.httpPort))")
-                        .font(.system(size: 13, weight: .medium, design: .monospaced))
-                        .foregroundStyle(Palette.text)
-                        .textSelection(.enabled)
+                    VStack(spacing: 4) {
+                        Text(model.webAppURL(host: model.bonjourHost ?? model.ipAddress, includeCode: false))
+                            .font(.system(size: 13, weight: .medium, design: .monospaced))
+                            .foregroundStyle(Palette.text)
+                        if model.bonjourHost != nil {
+                            Text("This name stays the same when your Mac's IP changes.\nIf it doesn't load, use \(model.webAppURL(host: model.ipAddress, includeCode: false))")
+                                .font(.system(size: 11))
+                                .foregroundStyle(Palette.textMuted)
+                                .multilineTextAlignment(.center)
+                        }
+                    }
+                    .textSelection(.enabled)
                 }
                 Text(kind == .web
                      ? "Point the iPhone Camera at this code and open the link in Safari.\nThen tap Share → Add to Home Screen to install Synco.\nBoth devices must be on the same Wi-Fi network."
