@@ -1,6 +1,6 @@
-/* Synco web app: control your Mac from iPhone / iPad Safari.
+/* Synco web app: control your Mac or Windows PC from iPhone / iPad Safari.
  *
- * Served by the Synco Mac app (HTTP port 47391) and talks to it over a WebSocket
+ * Served by the Synco Mac / Windows app (HTTP port 47391) and talks to it over a WebSocket
  * on the next port (47392) using the same JSON messages as the Android app
  * (see PROTOCOL.md). No build step, no dependencies.
  */
@@ -390,7 +390,8 @@ function runAction(el) {
   if (d.media) return send.media(d.media);
   if (d.scroll) return move.scroll(0, Number(d.scroll));
   if (d.sys) {
-    if (d.confirm && !confirm(`${d.confirm} your Mac now? Unsaved work may be lost.\n\nThe first time, macOS asks to let Synco control System Events.`)) return;
+    const note = ui.isWindows ? '' : '\n\nThe first time, macOS asks to let Synco control System Events.';
+    if (d.confirm && !confirm(`${d.confirm} ${ui.macName || 'your computer'} now? Unsaved work may be lost.${note}`)) return;
     return send.sys(d.sys);
   }
 }
@@ -613,7 +614,7 @@ const bookmarks = {
           this.render();
         } else {
           link.send({ t: 'url', u: b.url });
-          toast(`Opening ${b.name} on your Mac`);
+          toast(`Opening ${b.name} on ${ui.macName || "your computer"}`);
         }
       });
       box.append(chip);
@@ -650,10 +651,10 @@ const clip = {
   received(text) {
     const field = $('#clip-in');
     field.value = text;
-    if (!text) return toast("Your Mac's clipboard has no text");
+    if (!text) return toast("The computer's clipboard has no text");
     // Writing to the clipboard needs a secure page; over plain Wi-Fi HTTP use the Copy button.
     if (navigator.clipboard && window.isSecureContext) {
-      navigator.clipboard.writeText(text).then(() => toast('Copied from your Mac'), () => {});
+      navigator.clipboard.writeText(text).then(() => toast('Copied from your computer'), () => {});
     } else {
       toast('Got it. Tap Copy to put it on this iPhone');
     }
@@ -663,12 +664,12 @@ $('#clip-send').addEventListener('click', () => {
   const v = $('#clip-out').value;
   if (!v) return toast('Paste or type some text first');
   link.send({ t: 'clip.set', s: v });
-  toast("Copied to your Mac's clipboard");
+  toast("Copied to your computer's clipboard");
 });
 $('#clip-get').addEventListener('click', () => link.send({ t: 'clip.get' }));
 $('#clip-copy').addEventListener('click', () => {
   const field = $('#clip-in');
-  if (!field.value) return toast('Tap “Get from Mac” first');
+  if (!field.value) return toast('Tap “Get” first');
   field.removeAttribute('readonly');
   field.focus();
   field.setSelectionRange(0, field.value.length);
@@ -757,17 +758,26 @@ const ui = {
         overlay.hidden = !this.axMissing;
       } else {
         overlay.hidden = false;
-        $('#overlay-text').textContent = kind === 'reconnecting' ? `Reconnecting to ${this.macName || 'your Mac'}…` : 'Connecting…';
+        $('#overlay-text').textContent = kind === 'reconnecting' ? `Reconnecting to ${this.macName || 'your computer'}…` : 'Connecting…';
       }
     } else {
       $('#connect-status').textContent = kind === 'reconnecting'
-        ? `Can't reach Synco at ${location.hostname}. Retrying… Make sure Synco is running on your Mac and you're on the same Wi-Fi.`
-        : 'Connecting to your Mac…';
+        ? `Can't reach Synco at ${location.hostname}. Retrying… Make sure Synco is running on your computer and you're on the same Wi-Fi.`
+        : 'Connecting to your computer…';
     }
   },
 
   welcome(msg) {
-    this.macName = msg.name || 'Mac';
+    this.macName = msg.name || 'Computer';
+    // Windows PCs get Win / Alt instead of Cmd / Option (the server maps Mac shortcuts itself).
+    this.isWindows = /windows/i.test(msg.os || '');
+    const cmd = $('#mod-cmd'), opt = $('#mod-option');
+    cmd.textContent = this.isWindows ? 'Win' : 'Cmd';
+    cmd.dataset.mod = this.isWindows ? 'win' : 'cmd';
+    opt.textContent = this.isWindows ? 'Alt' : 'Option';
+    $('[data-sys="launchpad"]').setAttribute('aria-label', this.isWindows ? 'Start' : 'Launchpad');
+    mods.state.clear();
+    mods.paint();
     $('#mac-name').textContent = this.macName;
     $('#settings-mac').textContent = `${this.macName} · ${location.hostname}`;
     $('#code-form').hidden = true;
@@ -803,8 +813,8 @@ const ui = {
     form.hidden = false;
     form.classList.toggle('error', wrong);
     $('#connect-status').textContent = wrong
-      ? "That code didn't match. Check Synco Preferences on your Mac."
-      : 'Enter the 6-digit code shown in Synco Preferences on your Mac.';
+      ? "That code didn't match. Check Synco Preferences on your computer."
+      : 'Enter the 6-digit code shown in Synco Preferences on your computer.';
     const input = $('#code-input');
     input.value = '';
     setTimeout(() => input.focus(), 50);

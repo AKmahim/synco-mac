@@ -2,14 +2,16 @@
 //   swift make-icon.swift <out.iconset>      macOS iconset (rounded tile with transparent margin)
 //   swift make-icon.swift --web <out-dir>    full-bleed PNGs for the iPhone web app
 //                                            (iOS / browsers apply their own rounded mask)
+//   swift make-icon.swift --windows <dir>    icon-<size>.png frames for the Windows .ico
 import AppKit
 
 let args = Array(CommandLine.arguments.dropFirst())
 let webMode = args.first == "--web"
-let out = (webMode ? args.dropFirst().first : args.first) ?? "AppIcon.iconset"
+let windowsMode = args.first == "--windows"
+let out = ((webMode || windowsMode) ? args.dropFirst().first : args.first) ?? "AppIcon.iconset"
 try? FileManager.default.createDirectory(atPath: out, withIntermediateDirectories: true)
 
-func render(_ px: Int, fullBleed: Bool = false) -> Data {
+func render(_ px: Int, fullBleed: Bool = false, insetFraction: CGFloat = 0.1) -> Data {
     let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: px, pixelsHigh: px, bitsPerSample: 8,
                                samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
                                colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
@@ -18,7 +20,7 @@ func render(_ px: Int, fullBleed: Bool = false) -> Data {
     let s = CGFloat(px)
 
     // Rounded square with a green gradient (macOS icon grid: ~10% inset).
-    let inset = fullBleed ? 0 : s * 0.1
+    let inset = fullBleed ? 0 : s * insetFraction
     let rect = NSRect(x: inset, y: inset, width: s - 2 * inset, height: s - 2 * inset)
     let radius = fullBleed ? 0 : rect.width * 0.225
     let bg = NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius)
@@ -59,7 +61,12 @@ func render(_ px: Int, fullBleed: Bool = false) -> Data {
     return rep.representation(using: .png, properties: [:])!
 }
 
-if webMode {
+if windowsMode {
+    // Windows icons fill more of the square than macOS ones.
+    for size in [16, 24, 32, 48, 64, 128, 256] {
+        try! render(size, insetFraction: 0.04).write(to: URL(fileURLWithPath: "\(out)/icon-\(size).png"))
+    }
+} else if webMode {
     for (name, size) in [("apple-touch-icon.png", 180), ("icon-192.png", 192), ("icon-512.png", 512)] {
         try! render(size, fullBleed: true).write(to: URL(fileURLWithPath: "\(out)/\(name)"))
     }

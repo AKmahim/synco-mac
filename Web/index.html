@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Synco</title>
-  <meta name="description" content="Control your Mac from your iPhone.">
+  <meta name="description" content="Control your Mac or Windows PC from your iPhone.">
   <meta name="theme-color" content="#161719">
   <meta name="color-scheme" content="dark">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -24,12 +24,12 @@
   <div class="connect-card">
     <div class="logo"><i data-icon="cursor"></i></div>
     <h1>Synco</h1>
-    <p id="connect-status" class="muted">Connecting to your Mac…</p>
+    <p id="connect-status" class="muted">Connecting to your computer…</p>
 
     <form id="code-form" hidden>
       <label for="code-input">Connection code</label>
       <input id="code-input" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" placeholder="000000">
-      <p class="hint">Shown in Synco Preferences on your Mac.</p>
+      <p class="hint">Shown in Synco Preferences on your computer.</p>
       <button type="submit" class="btn primary">Connect</button>
     </form>
 
@@ -45,7 +45,7 @@
   <section class="pad-area">
     <button id="topbar" type="button">
       <span class="topbar-mac"><i data-icon="monitor"></i><span id="conn-dot" class="dot"></span></span>
-      <span id="mac-name" class="ellipsis">Mac</span>
+      <span id="mac-name" class="ellipsis">Computer</span>
       <span id="focus" class="focus" hidden>
         <span class="sep">·</span>
         <img id="focus-icon" alt="">
@@ -92,8 +92,8 @@
   <section id="mods" class="keyrow" hidden>
     <button type="button" class="key" data-mod="shift">Shift</button>
     <button type="button" class="key" data-mod="ctrl">Ctrl</button>
-    <button type="button" class="key" data-mod="cmd">Cmd</button>
-    <button type="button" class="key" data-mod="option">Option</button>
+    <button type="button" class="key" data-mod="cmd" id="mod-cmd">Cmd</button>
+    <button type="button" class="key" data-mod="option" id="mod-option">Option</button>
     <button type="button" class="key" data-sys="appswitcher" aria-label="App switcher"><i data-icon="switcher"></i></button>
     <button type="button" class="key" data-sys="launchpad" aria-label="Launchpad"><i data-icon="grid"></i></button>
     <button type="button" class="key" data-sys="desktop" aria-label="Show desktop"><i data-icon="monitor"></i></button>
@@ -121,7 +121,7 @@
     <!-- Apps -->
     <section class="panel" data-panel="apps" hidden>
       <div class="panel-head">
-        <span class="muted">Tap an app to open it on your Mac</span>
+        <span class="muted">Tap an app to open it on your computer</span>
         <button type="button" class="icon-btn" id="apps-refresh" aria-label="Refresh"><i data-icon="refresh"></i></button>
       </div>
       <div id="apps" class="scrollable"><p class="muted center">Loading…</p></div>
@@ -221,16 +221,16 @@
     <!-- Clipboard -->
     <section class="panel" data-panel="clipboard" hidden>
       <div class="clip">
-        <label for="clip-out">Send to Mac</label>
-        <textarea id="clip-out" rows="2" placeholder="Paste or type text for your Mac's clipboard"></textarea>
+        <label for="clip-out">Send to computer</label>
+        <textarea id="clip-out" rows="2" placeholder="Paste or type text for your computer's clipboard"></textarea>
         <div class="clip-actions">
           <button type="button" class="btn ghost small" id="clip-paste" hidden>Paste from iPhone</button>
-          <button type="button" class="btn primary small" id="clip-send">Copy to Mac</button>
+          <button type="button" class="btn primary small" id="clip-send">Copy to computer</button>
         </div>
-        <label for="clip-in">From Mac</label>
-        <textarea id="clip-in" rows="2" readonly placeholder="Tap Get to fetch your Mac's clipboard"></textarea>
+        <label for="clip-in">From computer</label>
+        <textarea id="clip-in" rows="2" readonly placeholder="Tap Get to fetch your computer's clipboard"></textarea>
         <div class="clip-actions">
-          <button type="button" class="btn ghost small" id="clip-get">Get from Mac</button>
+          <button type="button" class="btn ghost small" id="clip-get">Get</button>
           <button type="button" class="btn primary small" id="clip-copy">Copy</button>
         </div>
       </div>
@@ -271,7 +271,7 @@
 
     <h3>Connection</h3>
     <div class="card">
-      <div class="row"><span>Mac</span><span id="settings-mac" class="muted"></span></div>
+      <div class="row"><span>Computer</span><span id="settings-mac" class="muted"></span></div>
       <div class="row buttons">
         <button type="button" class="btn ghost small" id="reconnect-btn">Reconnect</button>
         <button type="button" class="btn danger small" id="forget-btn">Forget code</button>
