@@ -45,7 +45,7 @@ final class AppModel: ObservableObject {
 
     @Published var clients: [ClientInfo] = []
     @Published var ipAddress: String = NetworkInfo.primaryIPv4() ?? "No network"
-    /// Bonjour name, e.g. "Mahims-MacBook-Air.local". Unlike the IP it doesn't change when
+    /// Bonjour name, e.g. "My-MacBook-Air.local". Unlike the IP it doesn't change when
     /// the router hands out a new address, so it's what the iPhone home-screen app is bound to.
     @Published var bonjourHost: String? = NetworkInfo.bonjourHostName()
     @Published var wifiStatus: String = "Starting…"
@@ -137,7 +137,7 @@ final class AppModel: ObservableObject {
 }
 
 enum NetworkInfo {
-    /// The Mac's Bonjour host name ("Mahims-MacBook-Air.local"), as set in
+    /// The Mac's Bonjour host name ("My-MacBook-Air.local"), as set in
     /// System Settings → General → Sharing → Local hostname.
     static func bonjourHostName() -> String? {
         guard let name = SCDynamicStoreCopyLocalHostName(nil) as String?, !name.isEmpty else { return nil }
